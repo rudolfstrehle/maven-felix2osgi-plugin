@@ -1,0 +1,1 @@
+# maven-felix2osgi-plugin
