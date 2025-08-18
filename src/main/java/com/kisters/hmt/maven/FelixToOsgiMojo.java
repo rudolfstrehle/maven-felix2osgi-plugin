@@ -56,8 +56,15 @@ public class FelixToOsgiMojo extends AbstractMojo {
   @Parameter(defaultValue = "false")
   private boolean dryRun;
 
+  /** The transformer instance responsible for converting Felix annotations to OSGi. */
   private final FelixToOsgiTransformer transformer = new FelixToOsgiTransformer();
 
+  /**
+   * Executes the Felix to OSGi annotation transformation process.
+   * 
+   * @throws MojoExecutionException if an error occurs during transformation
+   * @throws MojoFailureException if the mojo fails to execute properly
+   */
   @Override
   public void execute() throws MojoExecutionException, MojoFailureException {
     if (!sourceDirectory.exists()) {
@@ -77,6 +84,13 @@ public class FelixToOsgiMojo extends AbstractMojo {
     }
   }
 
+  /**
+   * Processes all Java files in the source directory for Felix to OSGi transformation.
+   * Walks through the directory tree, identifies Java files, and applies transformations
+   * where Felix annotations are found.
+   * 
+   * @throws IOException if an error occurs while reading or writing files
+   */
   private void processSourceDirectory() throws IOException {
     Path sourcePath = sourceDirectory.toPath();
     JavaParser javaParser = new JavaParser();
@@ -122,6 +136,13 @@ public class FelixToOsgiMojo extends AbstractMojo {
     getLog().info("Processed " + processedFiles + " files, transformed " + transformedFiles + " files.");
   }
 
+  /**
+   * Determines whether a file should be included in the transformation process
+   * based on the configured include and exclude patterns.
+   * 
+   * @param path the file path to check
+   * @return true if the file should be processed, false otherwise
+   */
   private boolean shouldIncludeFile(Path path) {
     String relativePath = sourceDirectory.toPath().relativize(path).toString();
     
@@ -147,6 +168,15 @@ public class FelixToOsgiMojo extends AbstractMojo {
     return true;
   }
 
+  /**
+   * Performs simple pattern matching for file paths using glob-like patterns.
+   * Supports wildcards: * matches any characters except path separators,
+   * ** matches any characters including path separators.
+   * 
+   * @param path the file path to test
+   * @param pattern the glob pattern to match against
+   * @return true if the path matches the pattern, false otherwise
+   */
   private boolean matchesPattern(String path, String pattern) {
     // Simple pattern matching - convert ** to .* and * to [^/]*
     String regex = pattern
@@ -157,6 +187,13 @@ public class FelixToOsgiMojo extends AbstractMojo {
     return path.matches(regex);
   }
 
+  /**
+   * Computes the relative path from a base path to a target path.
+   * 
+   * @param base the base path
+   * @param target the target path
+   * @return the relative path as a string
+   */
   private String relativePath(Path base, Path target) {
     return base.relativize(target).toString();
   }
