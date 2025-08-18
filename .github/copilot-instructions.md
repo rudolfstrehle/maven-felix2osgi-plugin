@@ -53,6 +53,7 @@
 - Include parameter descriptions and return value documentation
 - Document any complex transformation logic or edge cases
 - Keep README.md up to date with usage examples
+- Private members typically should not have private members
 
 ## File Organization
 
