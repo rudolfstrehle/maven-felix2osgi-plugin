@@ -15,6 +15,10 @@ import java.util.stream.Collectors;
  */
 public class FelixToOsgiTransformer {
 
+  /**
+   * Mapping of Felix annotation names to their OSGi equivalents.
+   * Key: Felix annotation name, Value: corresponding OSGi annotation name.
+   */
   private static final Map<String, String> ANNOTATION_MAPPINGS = Map.of(
       "Component", "Component",
       "Service", "Component", 
@@ -26,9 +30,13 @@ public class FelixToOsgiTransformer {
       "Modified", "Modified"
   );
 
+  /** Felix SCR annotations package name. */
   private static final String FELIX_PACKAGE = "org.apache.felix.scr.annotations";
+  
+  /** OSGi Declarative Services annotations package name. */
   private static final String OSGI_PACKAGE = "org.osgi.service.component.annotations";
 
+  /** Flag to track whether any transformations were performed. */
   private boolean hasTransformations = false;
 
   /**
@@ -53,6 +61,13 @@ public class FelixToOsgiTransformer {
     return hasTransformations;
   }
 
+  /**
+   * Transforms Felix package imports to OSGi package imports in a compilation unit.
+   * Replaces org.apache.felix.scr.annotations imports with equivalent
+   * org.osgi.service.component.annotations imports based on the annotation mappings.
+   * 
+   * @param cu the compilation unit to transform imports in
+   */
   private void transformImports(CompilationUnit cu) {
     List<ImportDeclaration> importsToRemove = new ArrayList<>();
     List<ImportDeclaration> importsToAdd = new ArrayList<>();
@@ -87,6 +102,13 @@ public class FelixToOsgiTransformer {
     importsToAdd.forEach(cu::addImport);
   }
 
+  /**
+   * Transforms a single annotation expression from Felix to OSGi format.
+   * Checks if the annotation is in the mapping table and delegates to specific
+   * transformation methods based on the annotation type.
+   * 
+   * @param annotation the annotation expression to transform
+   */
   private void transformAnnotation(AnnotationExpr annotation) {
     String annotationName = annotation.getNameAsString();
     
@@ -106,6 +128,14 @@ public class FelixToOsgiTransformer {
     }
   }
 
+  /**
+   * Transforms marker annotations (annotations without parameters).
+   * For @Service marker annotations, removes them as they need special handling.
+   * For other annotations, simply renames them to the OSGi equivalent.
+   * 
+   * @param annotation the marker annotation to transform
+   * @param osgiAnnotationName the target OSGi annotation name
+   */
   private void transformMarkerAnnotation(MarkerAnnotationExpr annotation, String osgiAnnotationName) {
     if (annotation.getNameAsString().equals("Service")) {
     	annotation.remove();
@@ -115,6 +145,14 @@ public class FelixToOsgiTransformer {
     }
   }
 
+  /**
+   * Transforms single member annotations (annotations with one parameter).
+   * Special handling for @Service annotations: converts them to @Component 
+   * annotations with a service parameter in OSGi style.
+   * 
+   * @param annotation the single member annotation to transform
+   * @param osgiAnnotationName the target OSGi annotation name
+   */
   private void transformSingleMemberAnnotation(SingleMemberAnnotationExpr annotation, String osgiAnnotationName) {    
     // Special handling for @Service annotation
     if ("Service".equals(annotation.getNameAsString())) {
@@ -133,6 +171,14 @@ public class FelixToOsgiTransformer {
     hasTransformations = true;
   }
 
+  /**
+   * Transforms normal annotations (annotations with multiple named parameters).
+   * Delegates to specific transformation methods based on the annotation type
+   * to handle any parameter name changes or special logic required.
+   * 
+   * @param annotation the normal annotation to transform
+   * @param osgiAnnotationName the target OSGi annotation name
+   */
   private void transformNormalAnnotation(NormalAnnotationExpr annotation, String osgiAnnotationName) {
     String originalName = annotation.getNameAsString();
     annotation.setName(osgiAnnotationName);
@@ -149,6 +195,14 @@ public class FelixToOsgiTransformer {
     hasTransformations = true;
   }
 
+  /**
+   * Transforms Felix @Service annotations to OSGi @Component annotations.
+   * In OSGi, service declarations are handled as part of the @Component annotation
+   * with a service parameter rather than as separate @Service annotations.
+   * This method merges the service information into an existing or new @Component annotation.
+   * 
+   * @param annotation the Felix @Service annotation to transform
+   */
   private void transformServiceAnnotation(NormalAnnotationExpr annotation) {
   	ClassOrInterfaceDeclaration c = (ClassOrInterfaceDeclaration) annotation.getParentNode().get();
 	c.findAll(MarkerAnnotationExpr.class).stream().filter(m -> m.getNameAsString().equals("Component")).forEach(MarkerAnnotationExpr::remove);
@@ -171,6 +225,13 @@ public class FelixToOsgiTransformer {
     annotation.remove();
   }
 
+  /**
+   * Transforms Felix @Component annotations to OSGi @Component annotations.
+   * Most Component annotation parameters are compatible between Felix and OSGi,
+   * so this method primarily validates parameter compatibility.
+   * 
+   * @param annotation the Felix @Component annotation to transform
+   */
   private void transformComponentAnnotation(NormalAnnotationExpr annotation) {
     // Most Component annotation parameters are compatible between Felix and OSGi
     // Some parameter name changes might be needed in future versions
@@ -199,6 +260,13 @@ public class FelixToOsgiTransformer {
     });
   }
 
+  /**
+   * Transforms Felix @Property annotations to OSGi @Property annotations.
+   * Property annotations are generally compatible between Felix and OSGi.
+   * This method validates parameter compatibility and handles any Felix-specific parameters.
+   * 
+   * @param annotation the Felix @Property annotation to transform
+   */
   private void transformPropertyAnnotation(NormalAnnotationExpr annotation) {
     // Property annotations are generally compatible between Felix and OSGi
     // The main difference is in how arrays of properties are handled
